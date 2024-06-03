@@ -1,8 +1,8 @@
 package com.codelectro.taskmanager.model
 
+import jakarta.persistence.*
 import org.hibernate.Hibernate
 import java.time.LocalDateTime
-import jakarta.persistence.*
 
 @Entity
 data class Task(
@@ -22,7 +22,7 @@ data class Task(
         var createdAt: LocalDateTime = LocalDateTime.now(),
         @Column(nullable = true)
         var completedAt: LocalDateTime? = null,
-        @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name="project_id", nullable = false)
+        @ManyToOne(fetch = FetchType.LAZY, cascade = [CascadeType.REMOVE]) @JoinColumn(name="project_id", nullable = false)
         var project: Project,
         @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name="user_id", nullable = false)
         var user: User

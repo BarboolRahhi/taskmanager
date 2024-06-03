@@ -1,9 +1,14 @@
 package com.codelectro.taskmanager.exception
 
 import org.springframework.http.HttpStatus
+import org.springframework.validation.FieldError
+import org.springframework.validation.ObjectError
+import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import java.util.function.Consumer
+
 
 @RestControllerAdvice
 class ExceptionController {
@@ -26,11 +31,25 @@ class ExceptionController {
         return ErrorResponse(e.message, HttpStatus.UNAUTHORIZED.value())
     }
 
-//    @ExceptionHandler(Exception::class)
-//    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-//    fun handleException(e: Exception): ErrorResponse {
-//        println(e)
-//        return ErrorResponse(e.message, HttpStatus.INTERNAL_SERVER_ERROR.value())
-//    }
+
+    @ExceptionHandler(MethodArgumentNotValidException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    fun handleMethodArgumentNotValid(
+        ex: MethodArgumentNotValidException
+    ): MutableMap<String, String?> {
+        val errors: MutableMap<String, String?> = HashMap()
+        ex.bindingResult.allErrors.forEach(Consumer { error: ObjectError ->
+            val fieldName = (error as FieldError).field
+            val message = error.getDefaultMessage()
+            errors[fieldName] = message
+        })
+        return errors
+    }
+
+    @ExceptionHandler(Exception::class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    fun handleException(e: Exception): ErrorResponse {
+        return ErrorResponse(e.message, HttpStatus.INTERNAL_SERVER_ERROR.value())
+    }
 
 }

@@ -10,7 +10,10 @@ import com.codelectro.taskmanager.model.*
 import com.codelectro.taskmanager.repository.ProjectRepository
 import com.codelectro.taskmanager.repository.TaskRepository
 import com.codelectro.taskmanager.repository.UserRepository
-import com.codelectro.taskmanager.service.*
+import com.codelectro.taskmanager.service.AuthService
+import com.codelectro.taskmanager.service.toTask
+import com.codelectro.taskmanager.service.toTaskResponseDto
+import com.codelectro.taskmanager.service.toUpdate
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.jpa.domain.Specification
@@ -42,10 +45,11 @@ class TaskServiceImpl(
         val user = userRepository.findByEmail(currentUserEmail)
                 ?: throw NotFoundException("User Not Found!")
 
-        val project = projectRepository.findById(taskRequestDto.projectId)
-            .orElseThrow { throw RuntimeException("Category Not Found") }
+        val project = projectRepository.findById(taskRequestDto.projectId!!)
+                .orElseThrow { throw NotFoundException("Category Not Found") }
 
-        if (project.user.email != currentUserEmail) {
+
+        if (project?.user?.email != currentUserEmail) {
             throw UnauthorizedException("Access is denied due to invalid credentials!")
         }
 
