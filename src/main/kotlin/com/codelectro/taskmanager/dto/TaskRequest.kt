@@ -1,12 +1,17 @@
 package com.codelectro.taskmanager.dto
 
-import com.codelectro.taskmanager.model.Priority
-import com.codelectro.taskmanager.model.Status
+import jakarta.validation.constraints.NotNull
+import java.time.LocalDate
 
 data class TaskRequest(
-        var title: String,
-        var description: String,
-        var status: Status?,
-        var priority: Priority,
-        var projectId: Int
+    var title: String,
+    var description: String,
+    var boardColumnId: Long?,
+    var issueType: String?,
+    var priorityId: Long?,
+    val dueDate: LocalDate?,
+    val startDate: LocalDate?,
+    var completionDate: LocalDate?,
+    @field:NotNull var projectId: Long?,
+    var assigneeId: Long?
 )

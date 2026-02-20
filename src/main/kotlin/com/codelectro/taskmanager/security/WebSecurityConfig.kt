@@ -24,21 +24,15 @@ class WebSecurityConfig(
 ) {
 
     @Bean
-    fun corsFilter(): CorsFilter? {
+    fun corsConfigurationSource(): UrlBasedCorsConfigurationSource {
         val source = UrlBasedCorsConfigurationSource()
         val config = CorsConfiguration()
-        //config.setAllowCredentials(true); // you USUALLY want this
-        config.addAllowedOrigin("*")
+        config.allowCredentials = true
+        config.allowedOrigins = listOf("http://localhost:4200")
         config.addAllowedHeader("*")
-        config.addAllowedMethod("OPTIONS")
-        config.addAllowedMethod("HEAD")
-        config.addAllowedMethod("GET")
-        config.addAllowedMethod("PUT")
-        config.addAllowedMethod("POST")
-        config.addAllowedMethod("DELETE")
-        config.addAllowedMethod("PATCH")
+        config.addAllowedMethod("*")
         source.registerCorsConfiguration("/**", config)
-        return CorsFilter(source)
+        return source
     }
 
     @Bean
@@ -48,8 +42,7 @@ class WebSecurityConfig(
 
     @Bean
     fun authenticationProvider(): DaoAuthenticationProvider {
-        val daoAuthenticationProvider = DaoAuthenticationProvider()
-        daoAuthenticationProvider.setUserDetailsService(userDetailsService)
+        val daoAuthenticationProvider = DaoAuthenticationProvider(userDetailsService)
         daoAuthenticationProvider.setPasswordEncoder(passwordEncoder())
         return daoAuthenticationProvider;
     }
@@ -57,7 +50,8 @@ class WebSecurityConfig(
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
-            .csrf().disable()
+            .cors { }
+            .csrf {  it.disable() }
             .exceptionHandling {
                 it.authenticationEntryPoint(unauthorizedHandler)
             }
@@ -65,7 +59,8 @@ class WebSecurityConfig(
                 it.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             }
             .authorizeHttpRequests {
-                it.requestMatchers("/api/auth/**").permitAll().anyRequest().authenticated()
+                it.requestMatchers("/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                .anyRequest().authenticated()
             }
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(authTokenFilter, UsernamePasswordAuthenticationFilter::class.java)

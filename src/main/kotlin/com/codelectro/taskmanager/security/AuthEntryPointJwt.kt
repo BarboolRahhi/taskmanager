@@ -10,8 +10,8 @@ import org.springframework.stereotype.Component
 @Component
 class AuthEntryPointJwt : AuthenticationEntryPoint {
     private val logger = LoggerFactory.getLogger(AuthEntryPointJwt::class.java)
-    override fun commence(request: HttpServletRequest?, response: HttpServletResponse?, authException: AuthenticationException?) {
-        logger.error("Unauthorized error: {}", authException?.message)
-        response?.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Error: Unauthorized")
+    override fun commence(request: HttpServletRequest, response: HttpServletResponse, authException: AuthenticationException) {
+        logger.error("Unauthorized error: {}", authException.message)
+        response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Error: Unauthorized")
     }
 }

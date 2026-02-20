@@ -3,61 +3,158 @@ package com.codelectro.taskmanager.service
 import com.codelectro.taskmanager.dto.TaskRequest
 import com.codelectro.taskmanager.dto.TaskResponse
 import com.codelectro.taskmanager.dto.UserDto
+import com.codelectro.taskmanager.dto.analytics.BoardColumnTaskCount
+import com.codelectro.taskmanager.dto.board.BoardColumnResponse
+import com.codelectro.taskmanager.dto.board.PriorityResponse
+import com.codelectro.taskmanager.dto.project.ProjectBoardColumnConfigRequest
 import com.codelectro.taskmanager.dto.project.ProjectRequest
 import com.codelectro.taskmanager.dto.project.ProjectResponse
 import com.codelectro.taskmanager.dto.project.TaskDetails
 import com.codelectro.taskmanager.model.*
 import java.time.LocalDateTime
 
-fun User.toUserDto() = UserDto(
-    id = id,
-    username = username,
-    email = email,
-    imageURL = imageURL
-)
+fun User.toUserDto() = UserDto(id = id, username = username, email = email, imageURL = imageURL)
 
-fun ProjectRequest.toProjectEntity(user: User) = Project(null, name, description, startDate, dueDate, isCompleted, user)
+fun ProjectRequest.toProjectEntity(user: User) =
+        Project(
+                id = null,
+                projectKey = projectKey,
+                name = name,
+                description = description,
+                startDate = startDate,
+                dueDate = dueDate,
+                isCompleted = isCompleted,
+                user = user
+        )
 
-fun Project.toProjectResponse(taskStatus: TaskStatus?) =
-    ProjectResponse(
-        id, name, description, startDate, dueDate, isCompleted, toTaskDetails(taskStatus)
-    )
-fun toTaskDetails(taskStatus: TaskStatus?) =
-    TaskDetails(
-        totalTask = taskStatus?.getTotalTask() ?: 0,
-        countOfTodo = taskStatus?.getCountOfTodoTask() ?: 0,
-        countOfInProgress = taskStatus?.getCountOfInProgressTask() ?: 0,
-        countOfDone = taskStatus?.getCountOfDoneTask() ?: 0,
-        progress = taskStatus?.getProgress() ?: 0
-    )
+fun Project.toProjectResponse(
+        columnCounts: List<ColumnTaskCount>,
+        boardColumnConfigs: List<ProjectBoardColumnConfigRequest>? = null
+) =
+        ProjectResponse(
+                id = id,
+                projectKey = projectKey,
+                name = name,
+                description = description,
+                startDate = startDate,
+                dueDate = dueDate,
+                isCompleted = isCompleted,
+                taskDetails = toTaskDetails(columnCounts),
+                boardColumnConfigs = boardColumnConfigs
+        )
 
-fun TaskStatus.getProgress(): Int {
-    return (getCountOfDoneTask() / getTotalTask().toDouble() * 100).toInt()
-}
+fun toTaskDetails(columnCounts: List<ColumnTaskCount>) =
+        TaskDetails(
+                totalTasks = columnCounts.sumOf { it.getTaskCount() },
+                columnCounts =
+                        columnCounts.map {
+                            BoardColumnTaskCount(
+                                    boardColumnId = it.getBoardColumnId(),
+                                    boardColumnKey = it.getBoardColumnKey(),
+                                    boardColumnName = it.getBoardColumnName(),
+                                    taskCount = it.getTaskCount(),
+                                    color = it.getColor(),
+                                    order = it.getColumnOrder()
+                            )
+                        }
+        )
 
-fun Project.toUpdate(projectRequest: ProjectRequest) = this.apply {
-    name = projectRequest.name
-    description = projectRequest.description
-    isCompleted = projectRequest.isCompleted ?: isCompleted
-    dueDate = projectRequest.dueDate
-}
+fun Project.toUpdate(projectRequest: ProjectRequest) =
+        this.apply {
+            name = projectRequest.name
+            description = projectRequest.description
+            isCompleted = projectRequest.isCompleted ?: isCompleted
+            dueDate = projectRequest.dueDate
+        }
 
-fun TaskRequest.toTask(project: Project, user: User) = Task(
-    title = title,
-    description = description,
-    priority = priority,
-    project = project,
-    user = user
-)
+fun TaskRequest.toTask(
+        project: Project,
+        user: User,
+        assignee: User?,
+        boardColumn: BoardColumn,
+        priority: Priority
+) =
+        Task(
+                title = title,
+                description = description,
+                priority = priority,
+                boardColumn = boardColumn,
+                startDate = startDate,
+                completionDate = completionDate,
+                issueType = issueType,
+                dueDate = dueDate,
+                project = project,
+                user = user,
+                assignee = assignee
+        )
 
-fun Task.toTaskResponseDto() = TaskResponse(
-    id, title, description, status, priority, createdAt, completedAt
-)
+fun BoardColumn.toBoardColumnResponse() =
+        BoardColumnResponse(
+                id = id!!,
+                key = key,
+                name = name,
+                description = description,
+                color = color,
+                order = columnOrder,
+                isDefault = isDefault,
+                isSystemDefault = isSystemDefault
+        )
 
-fun Task.toUpdate(dto: TaskRequest) = this.copy(
-    title = dto.title,
-    description = dto.description,
-    status = dto.status ?: this.status,
-    completedAt = if (dto.status === Status.DONE) LocalDateTime.now() else null,
-    priority = dto.priority,
-)
+fun Priority.toPriorityResponse() =
+        PriorityResponse(
+                id = id!!,
+                key = key,
+                name = name,
+                description = description,
+                color = color,
+                order = priorityOrder,
+                icon = icon,
+                isSystemDefault = isSystemDefault
+        )
+
+fun Task.toTaskResponseDto() =
+        TaskResponse(
+                id = id,
+                taskKey = taskKey,
+                title = title,
+                description = description,
+                boardColumn = boardColumn.toBoardColumnResponse(),
+                priority = priority.toPriorityResponse(),
+                issueType = issueType,
+                completionDate = completionDate,
+                dueDate = dueDate,
+                startDate = startDate,
+                updatedAt = updatedAt,
+                createdAt = createdAt,
+                assignee = assignee?.toUserDto(),
+                reporter = user.toUserDto()
+        )
+
+fun Task.toUpdate(
+        dto: TaskRequest,
+        assignee: User?,
+        boardColumn: BoardColumn?,
+        priority: Priority?
+) =
+        this.apply {
+            title = dto.title
+            description = dto.description
+            boardColumn?.let { this.boardColumn = it }
+            priority?.let { this.priority = it }
+            issueType = dto.issueType ?: this.issueType
+            dueDate = dto.dueDate ?: this.dueDate
+            updatedAt = LocalDateTime.now()
+            completionDate = dto.completionDate ?: this.completionDate
+            startDate = dto.startDate ?: this.startDate
+            this.assignee = assignee
+        }
+
+fun ProjectBoardColumnConfig.toDto() =
+        com.codelectro.taskmanager.dto.project.ProjectBoardColumnConfigRequest(
+                boardColumnId = boardColumn.id!!,
+                customName = customName,
+                customColor = customColor,
+                customOrder = customOrder,
+                isExcluded = isExcluded,
+                isDefault = boardColumn.isDefault
+        )

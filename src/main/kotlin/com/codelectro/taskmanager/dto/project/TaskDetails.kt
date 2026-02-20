@@ -1,9 +1,8 @@
 package com.codelectro.taskmanager.dto.project
 
+import com.codelectro.taskmanager.dto.analytics.BoardColumnTaskCount
+
 data class TaskDetails(
-    var totalTask: Int,
-    var progress: Int,
-    var countOfTodo: Int,
-    var countOfInProgress: Int,
-    var countOfDone: Int
+    var totalTasks: Long,
+    var columnCounts: List<BoardColumnTaskCount>
 )

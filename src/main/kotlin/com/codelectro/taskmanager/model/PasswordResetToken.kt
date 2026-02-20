@@ -1,28 +1,18 @@
 package com.codelectro.taskmanager.model
 
-import org.hibernate.Hibernate
-import java.time.LocalDateTime
 import jakarta.persistence.*
+import java.time.LocalDateTime
 
 @Entity
-data class PasswordResetToken(
-        @Id @GeneratedValue var id: Int? = null,
+class PasswordResetToken(
+        @Id @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "password_reset_token_gen")
+        @SequenceGenerator(
+                name = "password_reset_token_gen",
+                sequenceName = "password_reset_token_seq",
+                allocationSize = 1
+        )
+        var id: Long? = null,
         @Column(nullable = false) var token: String,
         @Column(nullable = false) var expiresAt: LocalDateTime,
-        @ManyToOne() @JoinColumn(name="user_id", nullable = false) var user: User
-) {
-        override fun equals(other: Any?): Boolean {
-                if (this === other) return true
-                if (other == null || Hibernate.getClass(this) != Hibernate.getClass(other)) return false
-                other as PasswordResetToken
-
-                return id != null && id == other.id
-        }
-
-        override fun hashCode(): Int = javaClass.hashCode()
-
-        @Override
-        override fun toString(): String {
-                return this::class.simpleName + "(id = $id )"
-        }
-}
+        @ManyToOne @JoinColumn(name="user_id", nullable = false) var user: User
+)
