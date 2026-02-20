@@ -2,8 +2,6 @@ package com.codelectro.taskmanager.controller
 
 import com.codelectro.taskmanager.dto.TaskRequest
 import com.codelectro.taskmanager.dto.TaskResponse
-import com.codelectro.taskmanager.model.Priority
-import com.codelectro.taskmanager.model.Status
 import com.codelectro.taskmanager.repository.TaskRepository
 import com.codelectro.taskmanager.service.task.TaskService
 import jakarta.validation.Valid
@@ -31,12 +29,20 @@ class TaskController(
             .body(taskService.createTask(taskRequestDto))
     }
 
+    @GetMapping("/key/{taskKey}")
+    fun getTaskByKey(@PathVariable taskKey: String): ResponseEntity<TaskResponse> {
+        logger.info("TaskController: getTaskByKey request for taskKey: $taskKey")
+        return ResponseEntity
+            .status(HttpStatus.OK)
+            .body(taskService.getTaskByKey(taskKey))
+    }
+
 
     @GetMapping()
     fun getTasksWithPagination(
-        @RequestParam(required = false) projectId: Int?,
-        @RequestParam(required = false) status: Status?,
-        @RequestParam(required = false) priority: Priority?,
+        @RequestParam(required = false) projectId: Long?,
+        @RequestParam(required = false) boardColumnId: Long?,
+        @RequestParam(required = false) priorityId: Long?,
         @RequestParam(required = false) query: String?,
         @RequestParam(defaultValue = "1") page: Int,
         @RequestParam(defaultValue = "10") size: Int,
@@ -45,20 +51,20 @@ class TaskController(
         .status(HttpStatus.OK)
         .body(
             taskService
-                .getTasksWithPagination(projectId, status, priority, query, page, size, authentication.name)
+                .getTasksWithPagination(projectId, boardColumnId, priorityId, query, page, size, authentication.name)
         )
 
     @PutMapping("/{id}")
     fun updateTask(
         @RequestBody taskRequestDto: TaskRequest,
-        @PathVariable id: Int
+        @PathVariable id: Long
     ) = ResponseEntity
         .status(HttpStatus.OK)
         .body(taskService.updateTask(taskRequestDto, id))
 
 
     @DeleteMapping("/{id}")
-    fun deleteTask(@RequestBody taskRequestDto: TaskRequest, @PathVariable id: Int) =
+    fun deleteTask(@RequestBody taskRequestDto: TaskRequest, @PathVariable id: Long) =
         ResponseEntity
             .status(HttpStatus.OK)
             .body(taskService.deleteTask(id))

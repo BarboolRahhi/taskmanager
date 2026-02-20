@@ -1,39 +1,46 @@
 package com.codelectro.taskmanager.model
 
-import org.hibernate.Hibernate
-import java.time.LocalDate
 import jakarta.persistence.*
+import java.time.LocalDate
+import java.time.LocalDateTime
+import org.springframework.data.annotation.CreatedBy
+import org.springframework.data.annotation.LastModifiedBy
+import org.springframework.data.jpa.domain.support.AuditingEntityListener
 
 @Entity
-data class Project(
-        @Id @GeneratedValue
-        var id: Int?,
+@Table(uniqueConstraints = [UniqueConstraint(columnNames = ["project_key", "user_id"])])
+@EntityListeners(AuditingEntityListener::class)
+class Project(
+        @Id @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "project_gen")
+        @SequenceGenerator(
+                name = "project_gen",
+                sequenceName = "project_seq",
+                allocationSize = 1
+        )
+        var id: Long?,
+        @Column(name="project_key", nullable = false)
+        var projectKey: String,
         @Column(nullable = false)
         var name: String,
         @Column(nullable = false)
         var description: String,
-        @Column(nullable = false)
+        @Column(name = "start_date", nullable = true)
         var startDate: LocalDate,
-        @Column(nullable = true)
+        @Column(name = "due_date", nullable = true)
         var dueDate: LocalDate?,
-        @Column(nullable = true)
+        @Column(nullable = false, name = "created_at")
+        var createdAt: LocalDateTime = LocalDateTime.now(),
+        @Column(name = "is_completed", nullable = true)
         var isCompleted: Boolean?,
         @ManyToOne(fetch = FetchType.LAZY)
         @JoinColumn(name="user_id", nullable = false)
-        var user: User
-) {
-        override fun equals(other: Any?): Boolean {
-                if (this === other) return true
-                if (other == null || Hibernate.getClass(this) != Hibernate.getClass(other)) return false
-                other as Project
+        var user: User,
 
-                return id != null && id == other.id
-        }
+        @CreatedBy
+        @Column(name = "created_by")
+        var createdBy: String? = null,
 
-        override fun hashCode(): Int = 0
-
-        @Override
-        override fun toString(): String {
-                return this::class.simpleName + "(id = $id )"
-        }
-}
+        @LastModifiedBy
+        @Column(name = "last_modified_by")
+        var lastModifiedBy: String? = null
+)

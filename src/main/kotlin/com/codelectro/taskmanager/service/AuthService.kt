@@ -37,7 +37,10 @@ class AuthService(
             throw IllegalStateException("Token Expired!")
         }
 
-        val user = resetPasswordToken.user.copy(password = passwordEncoder.encode(request.password))
+        val user = resetPasswordToken.user.apply {
+            password = passwordEncoder.encode(request.password)!!
+        }
+
         userRepository.save(user)
         resetPasswordRepository.delete(resetPasswordToken)
         return MessageResponse("Your new password updated successfully!")
@@ -98,13 +101,13 @@ class AuthService(
 
     fun getCurrentLoggedUser(): String {
         val authentication = SecurityContextHolder.getContext().authentication
-        return authentication.name
+        return authentication?.name ?: "anonymous"
     }
 
     fun SignupRequest.toUser() = User(
             username = username,
             email = email,
-            password = passwordEncoder.encode(password),
+            password = passwordEncoder.encode(password)!!,
             imageURL = imageURL
     )
 
